@@ -612,10 +612,33 @@ setInterval(async () => {
     </p>
     <a class="btn-link" href="https://github.com/LStefek12/voip-videokonference" target="_blank" rel="noopener">GitHub repozitář projektu</a>
     <a class="btn-link secondary" href="assets/demo.mov" target="_blank" rel="noopener">Stáhnout / otevřít demo video (2–3 min)</a>
-    <video controls preload="metadata" style="display: block; width: 100%; max-width: 720px; border-radius: 8px; border: 1px solid var(--border); margin-top: 1rem;">
-      <source src="assets/demo.mov" type="video/mp4" />
-      Váš prohlížeč nepodporuje přehrávání videa.
-    </video>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; margin-top: 1rem;">
+      <video controls preload="metadata" style="flex: 1 1 520px; max-width: 720px; border-radius: 8px; border: 1px solid var(--border); margin: 0;">
+        <source src="assets/demo.mov" type="video/mp4" />
+        <source src="assets/demo.mov" type="video/quicktime" />
+        Váš prohlížeč nepodporuje přehrávání videa.
+      </video>
+
+      <div id="funny-actions" style="display: flex; flex-direction: column; gap: 0.65rem; min-width: 150px;">
+        <button type="button" onclick="triggerSfuLike()" style="padding: 0.65rem 1rem; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-alt); color: var(--text); font-weight: 600; cursor: pointer;">
+          👍 Like
+        </button>
+      </div>
+    </div>
+
+    <script>
+      function triggerSfuLike() {
+        alert('Like přijal SFU uzel – odpojuji klienta ze stránky...');
+        document.body.style.transition = 'transform 0.7s ease, opacity 0.7s ease';
+        document.body.style.transform = 'scale(0.2) rotate(25deg) translate(120vw, -60vh)';
+        document.body.style.opacity = '0';
+
+        setTimeout(() => {
+          window.location.href = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+        }, 750);
+      }
+    </script>
   </section>
 
   <!-- 5. VLASTNÍ NÁZOR A PŘÍNOS -->
