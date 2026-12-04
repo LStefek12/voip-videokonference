@@ -585,24 +585,39 @@ setInterval(async () => {
 
     <h3>4.4 Snímky z měření a diagnostiky</h3>
     <p>
-      Níže jsou přiloženy snímky ze statistik SFU hovoru a z vlastního WebRTC Mesh klienta pro tři účastníky:
+      Níže jsou přiloženy výřezy UDP konverzací z Wiresharku pro obě topologie (zobrazené přes celou šířku pro dobrou čitelnost) a doplňující snímky z měření:
     </p>
+
     <div class="evidence-grid">
+      <div class="evidence-box" style="grid-column: 1 / -1; text-align: left;">
+        <img src="assets/mesh.png" alt="Wireshark UDP konverzace – Full-Mesh (3 hlavní P2P proudy)" style="width: 100%; max-height: 220px; object-fit: contain; background: var(--code-bg);" />
+        <div class="caption" style="margin-top: 0.5rem;">
+          <strong>Obr. 1: Wireshark UDP konverzace (<code>mesh.pcapng</code>) – Full-Mesh</strong> – tři hlavní P2P mediální proudy (Stream ID 9, 12, 13; ~22 559–22 971 paketů, ~8 MB, trvání ~109–111 s, symetrický tok ~274–275 kbps v obou směrech).
+        </div>
+      </div>
+
+      <div class="evidence-box" style="grid-column: 1 / -1; text-align: left;">
+        <img src="assets/sfu.png" alt="Wireshark UDP konverzace – SFU JVB port 10000" style="width: 100%; max-height: 220px; object-fit: contain; background: var(--code-bg);" />
+        <div class="caption" style="margin-top: 0.5rem;">
+          <strong>Obr. 2: Wireshark UDP konverzace (<code>sfu_3ucastnici.pcap</code>) – SFU</strong> – tři klienti (porty <code>54449</code>, <code>62367</code>, <code>62370</code> na <code>192.168.56.1</code>) mířící na centrální port serveru <code>192.168.56.10:10000</code> (celkem 228 261 paketů, asymetrický poměr UP/DOWN).
+        </div>
+      </div>
+
       <div class="evidence-box">
         <img src="assets/preview.png" alt="SFU statistiky – 192.168.56.10:10000, opus, AV1" />
-        <div class="caption">Obr. 1: Statistiky SFU spojení – cíl <code>192.168.56.10:10000</code> (UDP), kodeky Opus a AV1, 640×360 @ 20 fps</div>
+        <div class="caption">Obr. 3: Statistiky SFU spojení – cíl <code>192.168.56.10:10000</code> (UDP), kodeky Opus a AV1, 640×360 @ 20 fps</div>
       </div>
       <div class="evidence-box">
         <img src="assets/preview2.png" alt="Mesh klient – výpis peers, up a down" />
-        <div class="caption">Obr. 2: Vlastní Mesh klient (<code>peers: 2</code>) – okamžité hodnoty uplink a downlink</div>
+        <div class="caption">Obr. 4: Vlastní Mesh klient (<code>peers: 2</code>) – okamžité hodnoty uplink a downlink</div>
       </div>
       <div class="evidence-box">
         <img src="assets/preview3.png" alt="Mesh klient – další snímek z měření" />
-        <div class="caption">Obr. 3: Vlastní Mesh klient (<code>peers: 2</code>) – další měřený okamžik toku dat</div>
+        <div class="caption">Obr. 5: Vlastní Mesh klient (<code>peers: 2</code>) – další měřený okamžik toku dat</div>
       </div>
       <div class="evidence-box">
         <img src="assets/preview4.png" alt="Mesh klient – snímek dalšího účastníka/okamžiku" />
-        <div class="caption">Obr. 4: Vlastní Mesh klient (<code>peers: 2</code>) – doplňující snímek z testu 3 účastníků</div>
+        <div class="caption">Obr. 6: Vlastní Mesh klient (<code>peers: 2</code>) – doplňující snímek z testu 3 účastníků</div>
       </div>
     </div>
 
