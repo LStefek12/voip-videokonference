@@ -1,0 +1,45 @@
+<body style="font-family:monospace">
+<div id="v"></div><pre id="s"></pre>
+<script>
+let ws, stream, pcs = {}, last = {t: Date.now(), up: 0, down: 0};
+function mk(id){
+  const pc = new RTCPeerConnection({iceServers: []});
+  stream.getTracks().forEach(t => pc.addTrack(t, stream));
+  pc.ontrack = e => {
+    let el = document.getElementById('v'+id);
+    if(!el){ el = document.createElement('video'); el.id='v'+id; el.autoplay=true; el.muted=true; el.width=240; v.appendChild(el); }
+    el.srcObject = e.streams[0];
+  };
+  pc.onicecandidate = e => e.candidate && ws.send(JSON.stringify({type:'ice', to:id, c:e.candidate}));
+  return pcs[id] = pc;
+}
+(async () => {
+  stream = await navigator.mediaDevices.getUserMedia({audio:true, video:{width:640,height:360}});
+  ws = new WebSocket('ws://' + location.host);
+  ws.onmessage = async m => {
+    const d = JSON.parse(m.data);
+    if(d.type==='welcome'){
+      for(const id of d.peers){ const pc=mk(id); await pc.setLocalDescription(await pc.createOffer());
+        ws.send(JSON.stringify({type:'offer', to:id, sdp:pc.localDescription})); }
+    } else if(d.type==='offer'){
+      const pc=mk(d.from); await pc.setRemoteDescription(d.sdp);
+      await pc.setLocalDescription(await pc.createAnswer());
+      ws.send(JSON.stringify({type:'answer', to:d.from, sdp:pc.localDescription}));
+    } else if(d.type==='answer'){ await pcs[d.from].setRemoteDescription(d.sdp);
+    } else if(d.type==='ice'){ await pcs[d.from].addIceCandidate(d.c);
+    } else if(d.type==='left'){ pcs[d.id]?.close(); delete pcs[d.id]; document.getElementById('v'+d.id)?.remove(); }
+  };
+  setInterval(async () => {
+    let up=0, down=0;
+    for(const pc of Object.values(pcs))
+      (await pc.getStats()).forEach(r => {
+        if(r.type==='outbound-rtp') up += r.bytesSent;
+        if(r.type==='inbound-rtp') down += r.bytesReceived;
+      });
+    const dt = (Date.now()-last.t)/1000;
+    s.textContent = `peers: ${Object.keys(pcs).length}  up: ${((up-last.up)*8/dt/1000).toFixed(0)} kbps  down: ${((down-last.down)*8/dt/1000).toFixed(0)} kbps`;
+    console.log(s.textContent);
+    last = {t: Date.now(), up, down};
+  }, 2000);
+})();
+</script>

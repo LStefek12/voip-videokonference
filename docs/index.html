@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoIP I – Opensource VoIP videokonference (Mesh vs. SFU)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --border: #334155;
+      --code-bg: #0b1120;
+    }
+
+    * {
+      box-sizing: border-box;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0b1120 0%, #1e293b 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 3rem 1.5rem 2.5rem;
+      text-align: center;
+    }
+
+    header .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+    }
+
+    header h1 {
+      margin: 0.25rem 0 0.75rem;
+      font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+      color: #ffffff;
+    }
+
+    header p {
+      margin: 0 auto;
+      max-width: 760px;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1rem;
+    }
+
+    nav ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem 1.25rem;
+      font-size: 0.92rem;
+    }
+
+    nav a {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.15s;
+    }
+
+    nav a:hover {
+      color: var(--accent);
+    }
+
+    main {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.75rem 2rem;
+      margin-bottom: 1.75rem;
+    }
+
+    h2 {
+      margin-top: 0;
+      color: #ffffff;
+      font-size: 1.45rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    h3 {
+      color: var(--accent);
+      margin-top: 1.5rem;
+      margin-bottom: 0.5rem;
+      font-size: 1.15rem;
+    }
+
+    p {
+      margin-top: 0.5rem;
+    }
+
+    ul, ol {
+      padding-left: 1.4rem;
+    }
+
+    li {
+      margin-bottom: 0.4rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+      margin-top: 1rem;
+    }
+
+    .card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+
+    .card h4 {
+      margin-top: 0;
+      margin-bottom: 0.5rem;
+      color: var(--accent-2);
+      font-size: 1.05rem;
+    }
+
+    .arch-diagram {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: "Fira Code", Consolas, Monaco, monospace;
+      font-size: 0.85rem;
+      overflow-x: auto;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.25rem 0;
+      font-size: 0.94rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.7rem 0.9rem;
+      text-align: left;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    tr:nth-child(even) td {
+      background: rgba(15, 23, 42, 0.35);
+    }
+
+    .highlight-num {
+      font-weight: 700;
+      color: var(--accent-2);
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      overflow-x: auto;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
+    code {
+      font-family: "Fira Code", Consolas, Monaco, monospace;
+      background: rgba(15, 23, 42, 0.65);
+      padding: 0.15rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.9em;
+      color: #7dd3fc;
+    }
+
+    pre code {
+      background: transparent;
+      padding: 0;
+      color: inherit;
+    }
+
+    .bar-chart {
+      margin: 1.25rem 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 210px 1fr 110px;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.9rem;
+    }
+
+    .bar-track {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      height: 22px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #0284c7);
+      border-radius: 4px;
+    }
+
+    .bar-fill.sfu {
+      background: linear-gradient(90deg, var(--accent-2), #059669);
+    }
+
+    .evidence-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .evidence-box {
+      background: var(--surface-alt);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .evidence-box img {
+      max-width: 100%;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      margin-bottom: 0.5rem;
+    }
+
+    .evidence-box .caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .btn-link {
+      display: inline-block;
+      margin-top: 0.5rem;
+      margin-right: 0.5rem;
+      padding: 0.55rem 1rem;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 600;
+      text-decoration: none;
+      border-radius: 6px;
+      font-size: 0.92rem;
+    }
+
+    .btn-link.secondary {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 640px) {
+      section {
+        padding: 1.25rem;
+      }
+      .bar-row {
+        grid-template-columns: 1fr;
+        gap: 0.25rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="badge">VoIP I • Semestrální projekt • FEI VŠB-TU Ostrava</div>
+  <h1>Opensource VoIP videokonference: Srovnání topologií Mesh a SFU</h1>
+  <p>
+    Téma 6 – Přidělená varianta: <strong>Porovnání architektury Full-Mesh pro 3 účastníky vs. SFU (Selective Forwarding Unit – Jitsi Videobridge)</strong> z hlediska datového toku, režie přenosu a škálovatelnosti.
+  </p>
+</header>
+
+<nav>
+  <ul>
+    <li><a href="#uvod">1. Úvod</a></li>
+    <li><a href="#soucasny-stav">2. Současný stav</a></li>
+    <li><a href="#implementace">3. Popis řešení a varianty</a></li>
+    <li><a href="#dukazovy-balicek">4. Měření a důkazový balíček</a></li>
+    <li><a href="#vlastni-nazor">5. Vlastní názor a přínos</a></li>
+    <li><a href="#zaver">6. Závěr</a></li>
+    <li><a href="#reference">7. Reference</a></li>
+  </ul>
+</nav>
+
+<main>
+
+  <!-- 1. ÚVOD -->
+  <section id="uvod">
+    <h2>1. Úvod – popis tématu</h2>
+    <p>
+      Moderní komunikace v reálném čase (Real-Time Communications) se přesunula z dedikovaných hardwarových terminálů přímo do webových prohlížečů. Klíčovou technologií umožňující přenos audia, videa a dat mezi prohlížeči bez nutnosti instalace externích zásuvných modulů je standard <strong>WebRTC (Web Real-Time Communication)</strong>.
+    </p>
+    <p>
+      Cílem tohoto semestrálního projektu v rámci předmětu <strong>VoIP I</strong> je teoreticky rozebrat, prakticky nasadit a experimentálně proměřit dvě základní komunikační topologie pro skupinovou videokonferenci se <strong>3 účastníky</strong>:
+    </p>
+    <ul>
+      <li><strong>Topologie Peer-to-Peer Full-Mesh:</strong> Každý účastník navazuje přímé šifrované spojení (<code>RTCPeerConnection</code>) s každým dalším účastníkem a odesílá svůj mediální proud vícekrát.</li>
+      <li><strong>Topologie SFU (Selective Forwarding Unit):</strong> Účastníci odesílají svůj mediální proud pouze jednou na centrální směrovací server (v našem případě <strong>Jitsi Videobridge</strong> na UDP portu <code>10000</code>), který pakety bez dekódování a transkódování přeposílá ostatním klientům.</li>
+    </ul>
+  </section>
+
+  <!-- 2. SOUČASNÝ STAV -->
+  <section id="soucasny-stav">
+    <h2>2. Současný stav řešené problematiky</h2>
+    <p>
+      V současné praxi dominují pro skupinové hovory tři architektonické přístupy nad protokoly RTP/SRTP a WebRTC:
+    </p>
+    <div class="grid-2">
+      <div class="card">
+        <h4>Full-Mesh (P2P)</h4>
+        <p>
+          Nevyžaduje mediální server – postačuje lehký signalizační server (např. přes WebSocket) pro výměnu deskriptorů <strong>SDP</strong> a kandidátů <strong>ICE</strong>. Při počtu $N$ účastníků musí každý klient udržovat $N - 1$ odchozích i příchozích spojení. Vhodné pouze pro 2 až 4 účastníky.
+        </p>
+      </div>
+      <div class="card">
+        <h4>SFU (Selective Forwarding Unit)</h4>
+        <p>
+          Standard dnešních opensource i komerčních platforem (Jitsi Meet, mediasoup, LiveKit, Janus). Klient odesílá 1 uplink proud na server a přijímá $N - 1$ downlink proudů. Umožňuje pokročilé techniky jako <em>Simulcast</em>, <em>SVC</em> a řízení zahlcení (TWCC / REMB).
+        </p>
+      </div>
+    </div>
+    <p style="margin-top: 1rem;">
+      Třetím přístupem je <strong>MCU (Multipoint Control Unit)</strong>, které na serveru všechny video stopy dekóduje, smíchá do jednoho obrazu a znovu zakóduje. Vzhledem k extrémní výpočetní náročnosti na CPU serveru a nárůstu latence se však v moderních WebRTC systémech od MCU ustupuje ve prospěch SFU.
+    </p>
+  </section>
+
+  <!-- 3. PODROBNÝ POPIS TECHNOLOGIE A VARIANTY -->
+  <section id="implementace">
+    <h2>3. Podrobný popis technologie a konfigurace pro přidělenou variantu</h2>
+    <p>
+      Přidělená varianta vyžaduje přímé srovnání chování a síťového provozu <strong>3 účastníků v topologii Full-Mesh</strong> oproti <strong>3 účastníkům v topologii SFU</strong>.
+    </p>
+
+    <div class="grid-2">
+      <div class="arch-diagram">
+<strong>Architektura A: Full-Mesh (3 klienti)</strong>
+
+  [Klient 1] &lt;==== SRTP (UDP) ====&gt; [Klient 2]
+      ^                                 ^
+       \\                               /
+     SRTP (UDP)                    SRTP (UDP)
+         \\                           /
+          v                         v
+                 [Klient 3]
+
+  * Signalizace: Node.js + WebSocket (ws://)
+  * Odchozí mediální toky na klienta: N - 1 = 2
+  * Příchozí mediální toky na klienta: N - 1 = 2
+      </div>
+      <div class="arch-diagram">
+<strong>Architektura B: SFU – Jitsi Videobridge (3 klienti)</strong>
+
+  [Klient A] --- 1x UP / 2x DOWN ---+
+                                    v
+  [Klient B] --- 1x UP / 2x DOWN --&gt; [SFU Server :10000]
+                                    ^
+  [Klient C] --- 1x UP / 2x DOWN ---+
+
+  * Signalizace: XMPP / Prosody + Jicofo
+  * Odchozí mediální toky na klienta: 1
+  * Příchozí mediální toky na klienta: N - 1 = 2
+      </div>
+    </div>
+
+    <h3>3.1 Implementace vlastní Mesh WebRTC aplikace (Node.js + Browser API)</h3>
+    <p>
+      Pro přesné proměření Mesh topologie bez vedlejší režie velkých frameworků byla vytvořena vlastní minimalistická aplikace v <strong>Node.js</strong> (<code>server.js</code>) a čistém JavaScriptu (<code>index.html</code>). Klienti zachytávají video v rozlišení <strong>640×360</strong> a zvuk přes <code>getUserMedia()</code>, přičemž prohlížeč vyjedná v SDP audio kodek <strong>Opus (48 kHz)</strong> a video kodek <strong>VP8 / H.264</strong> zabezpečené pomocí <strong>DTLS-SRTP</strong> (<code>UDP/TLS/RTP/SAVPF</code>) s multiplexováním RTP a RTCP (<code>a=rtcp-mux</code>).
+    </p>
+
+    <pre><code>// server.js – WebSocket signalizační server pro výměnu SDP Offer/Answer a ICE kandidátů
+const http = require('http'), fs = require('fs'), { WebSocketServer } = require('ws');
+const server = http.createServer((q, r) => {
+  r.setHeader('Content-Type', 'text/html');
+  r.end(fs.readFileSync('index.html'));
+});
+const wss = new WebSocketServer({ server });
+let n = 0;
+const peers = new Map();
+
+wss.on('connection', ws => {
+  const id = ++n;
+  peers.set(id, ws);
+  ws.send(JSON.stringify({ type: 'welcome', id, peers: [...peers.keys()].filter(k => k !== id) }));
+  ws.on('message', m => {
+    const d = JSON.parse(m);
+    d.from = id;
+    const t = peers.get(d.to);
+    if (t) t.send(JSON.stringify(d));
+  });
+  ws.on('close', () => {
+    peers.delete(id);
+    peers.forEach(p => p.send(JSON.stringify({ type: 'left', id })));
+  });
+});
+server.listen(3000, () => console.log('http://localhost:3000'));</code></pre>
+
+    <p>
+      Součástí klientské části (<code>index.html</code>) je periodický sběr telemetrie každé 2 sekundy přímo z WebRTC stacku prohlížeče pomocí rozhraní <code>RTCPeerConnection.getStats()</code> (metriky <code>outbound-rtp.bytesSent</code> a <code>inbound-rtp.bytesReceived</code>):
+    </p>
+
+    <pre><code>// Výpočet aktuálního uplink a downlink datového toku přímo v prohlížeči (index.html)
+setInterval(async () => {
+  let up = 0, down = 0;
+  for (const pc of Object.values(pcs))
+    (await pc.getStats()).forEach(r => {
+      if (r.type === 'outbound-rtp') up += r.bytesSent;
+      if (r.type === 'inbound-rtp') down += r.bytesReceived;
+    });
+  const dt = (Date.now() - last.t) / 1000;
+  s.textContent = `peers: ${Object.keys(pcs).length}  up: ${((up - last.up) * 8 / dt / 1000).toFixed(0)} kbps  down: ${((down - last.down) * 8 / dt / 1000).toFixed(0)} kbps`;
+  last = { t: Date.now(), up, down };
+}, 2000);</code></pre>
+
+    <h3>3.2 Nasazení SFU řešení (Jitsi Videobridge)</h3>
+    <p>
+      Pro měření SFU topologie byla nasazena instance <strong>Jitsi Meet / Jitsi Videobridge (JVB)</strong> na virtuálním stroji (IP adresa <code>192.168.56.10</code>, hostitelský systém <code>192.168.56.1</code>). Veškerý multimediální provoz všech tří účastníků prochází přes jediný centrální UDP port SFU serveru (<code>UDP 10000</code>), na který se klienti připojují z efemérních UDP portů (<code>62367</code>, <code>54449</code>, <code>62370</code>).
+    </p>
+  </section>
+
+  <!-- 4. DŮKAZOVÝ BALÍČEK A MĚŘENÍ -->
+  <section id="dukazovy-balicek">
+    <h2>4. Naměřené výsledky a důkazový balíček</h2>
+    <p>
+      Veškerý síťový provoz byl zachycen nástrojem <strong>Wireshark / Dumpcap</strong> a ověřen interní diagnostikou prohlížeče (<code>chrome://webrtc-internals</code> a vestavěným měřičem <code>getStats()</code>).
+    </p>
+
+    <h3>4.1 Souhrnná tabulka měření z zachycených PCAP souborů</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Měřený parametr</th>
+          <th>Full-Mesh (3 účastníci)<br><code>mesh.pcapng</code></th>
+          <th>SFU – Jitsi Videobridge (3 účastníci)<br><code>sfu_3ucastnici.pcap</code></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Délka záznamu mediálního provozu</strong></td>
+          <td>111,36 s (celý capture 129,37 s)</td>
+          <td>251,74 s</td>
+        </tr>
+        <tr>
+          <td><strong>Počet zachycených paketů</strong></td>
+          <td>48 830 mediálních paketů (69 870 celkem)</td>
+          <td>228 261 paketů</td>
+        </tr>
+        <tr>
+          <td><strong>Transportní porty médií</strong></td>
+          <td>6 samostatných P2P UDP toků (3 páry klientů)</td>
+          <td>Centrální port serveru <code>UDP/10000</code></td>
+        </tr>
+        <tr>
+          <td><strong>Průměrný Uplink na 1 klienta</strong></td>
+          <td><span class="highlight-num">~508 kbps</span> (2× odchozí video+audio stream)</td>
+          <td><span class="highlight-num">~455 kbps</span> (pouze 1× odchozí stream)</td>
+        </tr>
+        <tr>
+          <td><strong>Průměrný Downlink na 1 klienta</strong></td>
+          <td><span class="highlight-num">~508 kbps</span> (2× příchozí stream)</td>
+          <td><span class="highlight-num">~570 kbps</span> (2× příchozí stream přes SFU)</td>
+        </tr>
+        <tr>
+          <td><strong>Poměr Uplink / Downlink na klientovi</strong></td>
+          <td><strong>1 : 1</strong> (symetrická zátěž)</td>
+          <td><strong>1 : 1,25</strong> (asymetrická, úspora uplinku)</td>
+        </tr>
+        <tr>
+          <td><strong>Zátěž centrálního serveru</strong></td>
+          <td><strong>0 kbps</strong> (pouze signalizace na začátku)</td>
+          <td>IN: 1 366,3 kbps / OUT: 1 708,6 kbps</td>
+        </tr>
+        <tr>
+          <td><strong>Průměrná velikost paketu (L2)</strong></td>
+          <td>434,8 B (medián 182 B, max 1 232 B)</td>
+          <td>423,9 B (medián 163 B, max 1 251 B)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>4.2 Vizualizace datových toků (Uplink vs. Downlink na klienta)</h3>
+    <div class="bar-chart">
+      <div class="bar-row">
+        <span><strong>Mesh</strong> – Uplink (klient)</span>
+        <div class="bar-track"><div class="bar-fill" style="width: 85%;"></div></div>
+        <span>508 kbps</span>
+      </div>
+      <div class="bar-row">
+        <span><strong>Mesh</strong> – Downlink (klient)</span>
+        <div class="bar-track"><div class="bar-fill" style="width: 85%;"></div></div>
+        <span>508 kbps</span>
+      </div>
+      <div class="bar-row">
+        <span><strong>SFU</strong> – Uplink (klient)</span>
+        <div class="bar-track"><div class="bar-fill sfu" style="width: 76%;"></div></div>
+        <span>455 kbps</span>
+      </div>
+      <div class="bar-row">
+        <span><strong>SFU</strong> – Downlink (klient)</span>
+        <div class="bar-track"><div class="bar-fill sfu" style="width: 95%;"></div></div>
+        <span>570 kbps</span>
+      </div>
+    </div>
+
+    <h3>4.3 Detailní rozpis toků podle UDP portů</h3>
+    <div class="grid-2">
+      <div class="card">
+        <h4>Full-Mesh – P2P páry (<code>mesh.pcapng</code>)</h4>
+        <ul>
+          <li><strong>Klient 1 ↔ Klient 2:</strong> porty <code>52597 ↔ 62778</code> (16 275 paketů, 7,14 MB)</li>
+          <li><strong>Klient 1 ↔ Klient 3:</strong> porty <code>60419 ↔ 60431</code> (16 279 paketů, 7,05 MB)</li>
+          <li><strong>Klient 2 ↔ Klient 3:</strong> porty <code>60425 ↔ 60434</code> (16 126 paketů, 7,03 MB)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>SFU – JVB port 10000 (<code>sfu_3ucastnici.pcap</code>)</h4>
+        <ul>
+          <li><strong>Klient A (<code>62367</code>):</strong> UP 385,2 kbps / DOWN 630,6 kbps</li>
+          <li><strong>Klient B (<code>54449</code>):</strong> UP 489,4 kbps / DOWN 540,8 kbps</li>
+          <li><strong>Klient C (<code>62370</code>):</strong> UP 491,6 kbps / DOWN 537,2 kbps</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>4.4 Snímky z měření a diagnostiky</h3>
+    <p>
+      Níže jsou přiloženy snímky ze statistik SFU hovoru a z vlastního WebRTC Mesh klienta pro tři účastníky:
+    </p>
+    <div class="evidence-grid">
+      <div class="evidence-box">
+        <img src="assets/preview.png" alt="SFU statistiky – 192.168.56.10:10000, opus, AV1" />
+        <div class="caption">Obr. 1: Statistiky SFU spojení – cíl <code>192.168.56.10:10000</code> (UDP), kodeky Opus a AV1, 640×360 @ 20 fps</div>
+      </div>
+      <div class="evidence-box">
+        <img src="assets/preview2.png" alt="Mesh klient – výpis peers, up a down" />
+        <div class="caption">Obr. 2: Vlastní Mesh klient (<code>peers: 2</code>) – okamžité hodnoty uplink a downlink</div>
+      </div>
+      <div class="evidence-box">
+        <img src="assets/preview3.png" alt="Mesh klient – další snímek z měření" />
+        <div class="caption">Obr. 3: Vlastní Mesh klient (<code>peers: 2</code>) – další měřený okamžik toku dat</div>
+      </div>
+      <div class="evidence-box">
+        <img src="assets/preview4.png" alt="Mesh klient – snímek dalšího účastníka/okamžiku" />
+        <div class="caption">Obr. 4: Vlastní Mesh klient (<code>peers: 2</code>) – doplňující snímek z testu 3 účastníků</div>
+      </div>
+    </div>
+
+   HTML
+<h3>4.5 Odkazy na repozitář, PCAP záznamy a záložní demo video</h3>
+<p>
+  Kompletní zdrojové kódy projektu, historie commitů a záložní demonstrační video (2–3 min) jsou dostupné zde:
+</p>
+<a class="btn-link" href="https://github.com/LStefek12/voip-videokonference" target="_blank" rel="noopener">GitHub repozitář projektu</a>
+<a class="btn-link secondary" href="assets/demo.mp4" target="_blank" rel="noopener">Stáhnout / otevřít demo video (2–3 min)</a>
+<video controls preload="metadata" style="display: block; width: 100%; max-width: 720px; border-radius: 8px; border: 1px solid var(--border); margin-top: 1rem;">
+  <source src="assets/demo.mp4" type="video/mp4" />
+  Váš prohlížeč nepodporuje přehrávání videa.
+</video>
+
+  <!-- 5. VLASTNÍ NÁZOR A PŘÍNOS -->
+  <section id="vlastni-nazor">
+    <h2>5. Vlastní názor na problematiku a vlastní přínos</h2>
+    <p>
+      Praktické měření jasně ukázalo, proč hranice mezi nasazením Full-Mesh a SFU leží právě kolem <strong>3 až 4 účastníků</strong>. Při počtu 3 účastníků je rozdíl v celkovém přeneseném objemu dat na straně klienta ještě relativně malý – v Mesh topologii posílá každý klient 2 odchozí streamy (~254 kbps na jedno spojení, celkem ~508 kbps), zatímco u SFU odesílá pouze 1 stream (~455 kbps, protože SFU díky absenci duplicitního enkódování povolí vyšší kvalitu/bitrate jediného proudu).
+    </p>
+    <p>
+      Zásadní zlom však nastává při přidání čtvrtého a pátého účastníka:
+    </p>
+    <ul>
+      <li><strong>Výpočetní režie (CPU / baterie):</strong> V Mesh topologii musí prohlížeč enkódovat tentýž obraz videa $(N - 1)$-krát (nebo udržovat oddělené congestion-control smyčky pro každého peera), což na mobilních zařízeních rychle vyčerpává CPU. SFU vyžaduje pouze <strong>1 enkódování</strong> bez ohledu na počet účastníků.</li>
+      <li><strong>Asymetrie domácích přípojek:</strong> Běžné internetové přípojky (VDSL, LTE/5G, kabel) mají výrazně nižší upload než download. SFU tento problém řeší tím, že upload zůstává konstantní ($O(1)$), zatímco roste pouze download ($O(N)$), který navíc lze řídit pomocí Simulcastu.</li>
+    </ul>
+    <p>
+      <strong>Vlastní přínos projektu:</strong> Vytvoření vlastního lehkého WebRTC klienta s integrovaným měřením přes <code>RTCPeerConnection.getStats()</code> umožnilo izolovat čistý mediální provoz od režie webových aplikací a přímo jej porovnat s produkčním SFU serverem Jitsi Videobridge na úrovni jednotlivých UDP paketů.
+    </p>
+  </section>
+
+  <!-- 6. ZÁVĚR -->
+  <section id="zaver">
+    <h2>6. Závěr</h2>
+    <p>
+      V rámci projektu byly úspěšně realizovány a otestovány obě zadané architektury videokonferenčního přenosu pro 3 účastníky – vlastní implementace topologie <strong>Full-Mesh</strong> nad Node.js/WebRTC a nasazení SFU serveru <strong>Jitsi Videobridge</strong>.
+    </p>
+    <p>
+      Analýza zachyceného provozu potvrdila teoretické předpoklady: zatímco pro 2 až 3 účastníky je Full-Mesh plně použitelný a nevyžaduje nákladnou serverovou infrastrukturu, SFU architektura eliminuje duplicitní odesílání dat z klienta (1 uplink místo $N - 1$) a přenáší směrování paketů na dedikovaný uzel, čímž zajišťuje stabilní škálovatelnost pro větší konference.
+    </p>
+  </section>
+
+  <!-- 7. REFERENCE -->
+  <section id="reference">
+    <h2>7. Reference</h2>
+    <ol>
+      <li>IETF RFC 8825: <em>Overview: Real-Time Protocols for Browser-Based Applications (WebRTC)</em>. Dostupné z: <a href="https://datatracker.ietf.org/doc/html/rfc8825" target="_blank" rel="noopener" style="color: var(--accent);">https://datatracker.ietf.org/doc/html/rfc8825</a></li>
+      <li>IETF RFC 7656: <em>A Taxonomy of Semantics and Mechanisms for Real-Time Transport Protocol (RTP) Sources</em> (definice topologií Mesh, SFU, MCU).</li>
+      <li>W3C Recommendation: <em>WebRTC 1.0: Real-Time Communication Between Browsers</em> (<code>RTCPeerConnection</code>, <code>getStats()</code>). Dostupné z: <a href="https://www.w3.org/TR/webrtc/" target="_blank" rel="noopener" style="color: var(--accent);">https://www.w3.org/TR/webrtc/</a></li>
+      <li>Jitsi Videobridge Documentation: <em>Architecture &amp; Packet Forwarding</em>. Dostupné z: <a href="https://jitsi.github.io/handbook/docs/architecture/" target="_blank" rel="noopener" style="color: var(--accent);">https://jitsi.github.io/handbook/docs/architecture/</a></li>
+      <li>Wireshark Network Protocol Analyzer – dokumentace k analýze RTP/UDP toků. Dostupné z: <a href="https://www.wireshark.org/docs/" target="_blank" rel="noopener" style="color: var(--accent);">https://www.wireshark.org/docs/</a></li>
+    </ol>
+  </section>
+
+</main>
+
+<footer>
+  Semestrální projekt z předmětu VoIP I • Katedra telekomunikační techniky, FEI VŠB-TU Ostrava • 2026
+</footer>
+
+</body>
+</html>
